@@ -11,6 +11,12 @@ import subprocess
 import shutil
 from pathlib import Path
 
+# Windows 控制台/CI 运行器默认编码可能是 cp1252，中文日志会触发
+# UnicodeEncodeError；此处统一强制 stdout/stderr 使用 UTF-8。
+for _stream in (sys.stdout, sys.stderr):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 def clean_build():
     """清理之前的构建文件"""
     dirs_to_clean = ['build', 'dist', '__pycache__']
@@ -62,7 +68,19 @@ def build_exe():
         cmd = [arg for arg in cmd if not arg.startswith('--icon')]
 
     try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        # 固定子进程输出编码，避免 cp1252 下中文乱码或解码失败
+        env = os.environ.copy()
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        result = subprocess.run(
+            cmd,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+        )
         print("✓ 打包成功！")
         return True
     except subprocess.CalledProcessError as e:
