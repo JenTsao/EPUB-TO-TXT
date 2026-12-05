@@ -124,10 +124,17 @@ jobs:
           name: EbookConverter-windows-x64
           path: artifact/
 
+      - name: 重命名产物（GitHub Release 资产名不支持非 ASCII 字符）
+        shell: bash
+        run: |
+          src="$(find artifact -maxdepth 1 -type f -iname '*.exe' | head -n 1)"
+          mv "$src" "artifact/EbookConverter-${GITHUB_REF_NAME}.exe"
+
       - name: 创建 Release
         uses: softprops/action-gh-release@e7a8f85e1c67a31e6ed99a94b41bd0b71bbee6b8 # v2.0.9
         with:
-          files: artifact/电子书转换工具.exe
+          name: 电子书转换工具 ${{ github.ref_name }}
+          files: artifact/EbookConverter-${{ github.ref_name }}.exe
           generate_release_notes: true
           make_latest: true
           fail_on_unmatched_files: true
